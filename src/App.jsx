@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import './styles.css';
 
 import Header from './components/Header';
@@ -11,23 +12,15 @@ import StudentsSection from './components/StudentsSection';
 import ScheduleAccess from './components/ScheduleAccess';
 import AssessmentSummary from './components/AssessmentSummary';
 import QuestionModal from './components/QuestionModal';
+import TanstackQuestionBank from './components/TanstackQuestionBank';
 import Icon from './components/Icon';
 
-const initialQuestions = [
-  { id: 1, title: 'Most powerful piece in chess.', answer: 'Queen', difficulty: 'Easy', topic: 'General Knowledge' },
-  { id: 2, title: 'What does CPU stand for?', answer: 'Central Processing Unit', difficulty: 'Easy', topic: 'Computers' },
-  { id: 3, title: 'Which data structure uses FIFO?', answer: 'Queue', difficulty: 'Medium', topic: 'Computers' },
-  { id: 4, title: 'What is the derivative of x²?', answer: '2x', difficulty: 'Easy', topic: 'Mathematics' },
-  { id: 5, title: 'What is the time complexity of binary search?', answer: 'O(log n)', difficulty: 'Medium', topic: 'Computers' },
-  { id: 6, title: 'Name the SI unit of electric capacitance.', answer: 'Farad', difficulty: 'Hard', topic: 'Science' },
-];
-
-const initialStudents = [
-  { id: 1, name: 'Demo User', email: 'user1@gmail.com', roll: '34345', department: 'CSE', year: '2025', level: 'UG', batch: '2025' },
-  { id: 2, name: 'User 2', email: 'user2@gmail.com', roll: '2093', department: 'CSE', year: '2025', level: 'UG', batch: '2025' },
-  { id: 3, name: 'Ananya Rao', email: 'ananya@example.com', roll: '2104', department: 'ECE', year: '2026', level: 'UG', batch: '2026' },
-  { id: 4, name: 'Rahul Kumar', email: 'rahul@example.com', roll: '3101', department: 'IT', year: '2024', level: 'PG', batch: '2024' },
-];
+import {
+  getQuestions,
+  createQuestion,
+  getStudents,
+  importStudentRows,
+} from './api/assessmentApi';
 
 const emptySection = (id) => ({
   id,
@@ -41,9 +34,20 @@ const emptySection = (id) => ({
 });
 
 export default function App() {
+  const [view, setView] = useState('builder');
+  const queryClient = useQueryClient();
+
+  const { data: questions = [] } = useQuery({
+    queryKey: ['questions'],
+    queryFn: getQuestions,
+  });
+
+  const { data: students = [] } = useQuery({
+    queryKey: ['students'],
+    queryFn: getStudents,
+  });
+
   const [sections, setSections] = useState([emptySection(1)]);
-  const [questions, setQuestions] = useState(initialQuestions);
-  const [students, setStudents] = useState(initialStudents);
   const [selectedStudents, setSelectedStudents] = useState([]);
 
   const [assessmentType, setAssessmentType] = useState('Main Assessment');
@@ -79,6 +83,35 @@ export default function App() {
       emptySection(Math.max(...previous.map((section) => section.id), 0) + 1),
     ]);
   };
+
+  const addCustomQuestionMutation = useMutation({
+    mutationFn: createQuestion,
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ['questions'] });
+
+      const targetSection = sections.find((section) => section.id === modal?.sectionId);
+      if (targetSection) {
+        updateSection(targetSection.id, {
+          selected: [...targetSection.selected, created.id],
+          counts: {
+            ...targetSection.counts,
+            [created.difficulty]: (targetSection.counts[created.difficulty] || 0) + 1,
+          },
+        });
+      }
+
+      setModal(null);
+      notify('Custom question added');
+    },
+  });
+
+  const importStudentsMutation = useMutation({
+    mutationFn: importStudentRows,
+    onSuccess: (newRows) => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      notify(`Imported ${newRows.length} students`);
+    },
+  });
 
   const totalQuestions = sections.reduce((total, section) => total + section.selected.length, 0);
   const totalMarks = sections.reduce((total, section) => (
@@ -132,8 +165,7 @@ export default function App() {
         })
         .filter((student) => student.name && student.email);
 
-      setStudents((previous) => [...previous, ...newRows]);
-      notify(`Imported ${newRows.length} students`);
+      importStudentsMutation.mutate(newRows);
     } catch {
       notify('Could not read this CSV file. Please check its format.');
     } finally {
@@ -170,22 +202,7 @@ export default function App() {
   };
 
   const saveCustomQuestion = (question) => {
-    const id = Math.max(...questions.map((item) => item.id), 0) + 1;
-    setQuestions((previous) => [...previous, { ...question, id }]);
-
-    const targetSection = sections.find((section) => section.id === modal?.sectionId);
-    if (targetSection) {
-      updateSection(targetSection.id, {
-        selected: [...targetSection.selected, id],
-        counts: {
-          ...targetSection.counts,
-          [question.difficulty]: (targetSection.counts[question.difficulty] || 0) + 1,
-        },
-      });
-    }
-
-    setModal(null);
-    notify('Custom question added');
+    addCustomQuestionMutation.mutate(question);
   };
 
   return (
@@ -196,61 +213,84 @@ export default function App() {
         <Header mobileNav={mobileNav} setMobileNav={setMobileNav} />
 
         <div className="content">
-          <PageHeading onSave={saveAssessment} />
-          <AssessmentStepper />
+          <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+            <button
+              type="button"
+              className={view === 'builder' ? 'primary' : ''}
+              onClick={() => setView('builder')}
+            >
+              Assessment Builder
+            </button>
+            <button
+              type="button"
+              className={view === 'question-bank' ? 'primary' : ''}
+              onClick={() => setView('question-bank')}
+            >
+              Question Bank ({questions.length})
+            </button>
+          </div>
 
-          <AssessmentDetails
-            assessmentType={assessmentType}
-            setAssessmentType={setAssessmentType}
-            assessmentName={assessmentName}
-            setAssessmentName={setAssessmentName}
-            sectionTimer={sectionTimer}
-            setSectionTimer={setSectionTimer}
-            duration={duration}
-            setDuration={setDuration}
-          />
+          {view === 'question-bank' ? (
+            <TanstackQuestionBank onBack={() => setView('builder')} />
+          ) : (
+            <>
+              <PageHeading onSave={saveAssessment} />
+              <AssessmentStepper />
 
-          <QuestionsSections
-            sections={sections}
-            setSections={setSections}
-            questions={questions}
-            searches={searches}
-            setSearches={setSearches}
-            updateSection={updateSection}
-            addSection={addSection}
-            setModal={setModal}
-            notify={notify}
-          />
+              <AssessmentDetails
+                assessmentType={assessmentType}
+                setAssessmentType={setAssessmentType}
+                assessmentName={assessmentName}
+                setAssessmentName={setAssessmentName}
+                sectionTimer={sectionTimer}
+                setSectionTimer={setSectionTimer}
+                duration={duration}
+                setDuration={setDuration}
+              />
 
-          <StudentsSection
-            students={students}
-            filteredStudents={filteredStudents}
-            selectedStudents={selectedStudents}
-            setSelectedStudents={setSelectedStudents}
-            studentSearch={studentSearch}
-            setStudentSearch={setStudentSearch}
-            filters={filters}
-            setFilters={setFilters}
-            uploadRef={uploadRef}
-            importStudents={importStudents}
-          />
+              <QuestionsSections
+                sections={sections}
+                setSections={setSections}
+                questions={questions}
+                searches={searches}
+                setSearches={setSearches}
+                updateSection={updateSection}
+                addSection={addSection}
+                setModal={setModal}
+                notify={notify}
+              />
 
-          <ScheduleAccess
-            start={start}
-            setStart={setStart}
-            end={end}
-            setEnd={setEnd}
-            access={access}
-            setAccess={setAccess}
-          />
+              <StudentsSection
+                students={students}
+                filteredStudents={filteredStudents}
+                selectedStudents={selectedStudents}
+                setSelectedStudents={setSelectedStudents}
+                studentSearch={studentSearch}
+                setStudentSearch={setStudentSearch}
+                filters={filters}
+                setFilters={setFilters}
+                uploadRef={uploadRef}
+                importStudents={importStudents}
+              />
 
-          <AssessmentSummary
-            sectionCount={sections.length}
-            questionCount={totalQuestions}
-            markCount={totalMarks}
-            studentCount={selectedStudents.length}
-            onSave={saveAssessment}
-          />
+              <ScheduleAccess
+                start={start}
+                setStart={setStart}
+                end={end}
+                setEnd={setEnd}
+                access={access}
+                setAccess={setAccess}
+              />
+
+              <AssessmentSummary
+                sectionCount={sections.length}
+                questionCount={totalQuestions}
+                markCount={totalMarks}
+                studentCount={selectedStudents.length}
+                onSave={saveAssessment}
+              />
+            </>
+          )}
         </div>
       </main>
 
