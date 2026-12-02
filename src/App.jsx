@@ -14,6 +14,7 @@ import AssessmentSummary from './components/AssessmentSummary';
 import QuestionModal from './components/QuestionModal';
 import TanstackQuestionBank from './components/TanstackQuestionBank';
 import Icon from './components/Icon';
+import CourseCurriculum from './components/course-curriculum/CourseCurriculum';
 
 import {
   getQuestions,
@@ -228,10 +229,19 @@ export default function App() {
             >
               Question Bank ({questions.length})
             </button>
+            <button
+              type="button"
+              className={view === 'curriculum' ? 'primary' : ''}
+              onClick={() => setView('curriculum')}
+            >
+              Course Curriculum
+            </button>
           </div>
 
           {view === 'question-bank' ? (
             <TanstackQuestionBank onBack={() => setView('builder')} />
+          ) : view === 'curriculum' ? (
+            <CourseCurriculum onBack={() => setView('builder')} />
           ) : (
             <>
               <PageHeading onSave={saveAssessment} />
@@ -294,7 +304,7 @@ export default function App() {
         </div>
       </main>
 
-      {toast && (
+     {toast && (
         <div className="toast">
           <Icon name="check" />
           {toast}

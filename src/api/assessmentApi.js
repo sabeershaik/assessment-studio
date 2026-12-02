@@ -69,3 +69,83 @@ export async function importStudentRows(newRows) {
   saveToStorage(STUDENTS_KEY, studentsDb);
   return newRows;
 }
+
+let curriculumSections = [
+  {
+    name: 'AI',
+    order: 0,
+    topics: [
+      {
+        name: 'Day 1: What is AI? AI in Daily Life',
+        subTopics: [
+          { name: 'Camp orientation and team formation' },
+          { name: 'Introduction to Artificial Intelligence in everyday life' },
+          { name: 'Identify AI applications around us' },
+          { name: 'Activity: AI scavenger hunt' },
+        ],
+      },
+      {
+        name: 'Day 2: Machine Learning Basics',
+        subTopics: [
+          { name: 'Types of learning: supervised and unsupervised' },
+          { name: 'Data fundamentals and working with datasets' },
+          { name: 'Interactive demo: learning from examples' },
+          { name: 'Mini-project: categorize data' },
+        ],
+      },
+      {
+        name: 'Day 3: Introduction to Python',
+        subTopics: [
+          { name: 'Python programming basics' },
+          { name: 'Jupyter Notebook and Google Colab' },
+          { name: 'Libraries and AI development tools' },
+          { name: 'Hands-on: first Python program and simple data analysis' },
+        ],
+      },
+      {
+        name: 'Day 4: Neural Networks 101',
+        subTopics: [
+          { name: 'How brains inspire AI systems' },
+          { name: 'Deep learning introduction' },
+          { name: 'Visualizing neural networks' },
+          { name: 'Build and test a simple neural network' },
+        ],
+      },
+      {
+        name: 'Day 5: Natural Language Processing',
+        subTopics: [
+          { name: 'Chatbots, text analysis, and sentiment analysis' },
+          { name: 'Interact with NLP tools and chatbots' },
+          { name: 'Analyze social media sentiment' },
+          { name: 'Create a text classification mini-project' },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Logical',
+    order: 1,
+    topics: [
+      {
+        name: 'Day 1 - Logical basics',
+        subTopics: [
+          { name: 'Chatbots, text analysis, and sentiment analysis' },
+          { name: 'Interact with NLP tools and chatbots' },
+          { name: 'Analyze social media sentiment' },
+          { name: 'Create a text classification mini-project' },
+        ],
+      },
+    ],
+  },
+];
+
+export async function getCurriculum({ simulateError = false, simulateEmpty = false } = {}) {
+  await wait(800);
+  if (simulateError) {
+    throw new Error('HTTP 500: Internal database connection timeout');
+  }
+  if (simulateEmpty) {
+    return [];
+  }
+  return [...curriculumSections].sort((a, b) => a.order - b.order);
+}
