@@ -5,9 +5,8 @@ import CurriculumSkeleton from './CurriculumSkeleton';
 import TopicAccordionCard from './TopicAccordionCard';
 
 export default function CourseCurriculum({ onBack }) {
-  const [openTopics, setOpenTopics] = useState({
-    'Day 1: What is AI? AI in Daily Life': true,
-  });
+  // All topics collapsed initially
+  const [openTopics, setOpenTopics] = useState({});
   const [completedSubs, setCompletedSubs] = useState({});
 
   const {
@@ -18,14 +17,15 @@ export default function CourseCurriculum({ onBack }) {
     refetch,
   } = useQuery({
     queryKey: ['curriculum'],
-   queryFn: () => getCurriculum(),
+    queryFn: () => getCurriculum(),
     retry: false,
   });
 
-  const toggleTopic = (topicName) => {
+  // Independent toggle per topic
+  const toggleTopic = (topicKey) => {
     setOpenTopics((prev) => ({
       ...prev,
-      [topicName]: !prev[topicName],
+      [topicKey]: !prev[topicKey],
     }));
   };
 
@@ -36,16 +36,24 @@ export default function CourseCurriculum({ onBack }) {
     }));
   };
 
-  const expandAll = (topics) => {
-    const next = {};
-    topics.forEach((t) => {
-      next[t.name] = true;
+  const expandAll = (sectionName, topics) => {
+    setOpenTopics((prev) => {
+      const next = { ...prev };
+      topics.forEach((t) => {
+        next[`${sectionName}-${t.name}`] = true;
+      });
+      return next;
     });
-    setOpenTopics(next);
   };
 
-  const collapseAll = () => {
-    setOpenTopics({});
+  const collapseAll = (sectionName, topics) => {
+    setOpenTopics((prev) => {
+      const next = { ...prev };
+      topics.forEach((t) => {
+        delete next[`${sectionName}-${t.name}`];
+      });
+      return next;
+    });
   };
 
   if (isPending) {
@@ -256,7 +264,7 @@ export default function CourseCurriculum({ onBack }) {
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <button
                         type="button"
-                        onClick={() => expandAll(topics)}
+                        onClick={() => expandAll(section.name, topics)}
                         style={{
                           background: '#f8fafc',
                           border: '1px solid #e2e8f0',
@@ -272,7 +280,7 @@ export default function CourseCurriculum({ onBack }) {
                       </button>
                       <button
                         type="button"
-                        onClick={collapseAll}
+                        onClick={() => collapseAll(section.name, topics)}
                         style={{
                           background: '#f8fafc',
                           border: '1px solid #e2e8f0',
@@ -307,18 +315,22 @@ export default function CourseCurriculum({ onBack }) {
                   </div>
                 ) : (
                   <div>
-                    {topics.map((topic, index) => (
-                      <TopicAccordionCard
-                        key={topic.name}
-                        topic={topic}
-                        index={index}
-                        isOpen={Boolean(openTopics[topic.name])}
-                        onToggle={toggleTopic}
-                        completedSubs={completedSubs}
-                        onToggleSub={toggleSub}
-                        isLast={index === topics.length - 1}
-                      />
-                    ))}
+                    {topics.map((topic, index) => {
+                      const topicKey = `${section.name}-${topic.name}`;
+                      return (
+                        <TopicAccordionCard
+                          key={topicKey}
+                          topicKey={topicKey}
+                          topic={topic}
+                          index={index}
+                          isOpen={Boolean(openTopics[topicKey])}
+                          onToggle={toggleTopic}
+                          completedSubs={completedSubs}
+                          onToggleSub={toggleSub}
+                          isLast={index === topics.length - 1}
+                        />
+                      );
+                    })}
                   </div>
                 )}
               </div>
