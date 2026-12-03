@@ -4,7 +4,7 @@ import { getCurriculum } from "../../api/assessmentApi";
 import CurriculumSkeleton from "./CurriculumSkeleton";
 import TopicAccordionCard from "./TopicAccordionCard";
 
-export default function CourseCurriculum({ onBack }) {
+export default function CourseCurriculum() {
   // All topics collapsed initially
   const [openTopics, setOpenTopics] = useState({});
   const [completedSubs, setCompletedSubs] = useState({});
@@ -36,21 +36,21 @@ export default function CourseCurriculum({ onBack }) {
     }));
   };
 
-  const expandAll = (sectionName, topics) => {
-    setOpenTopics((prev) => {
-      const next = { ...prev };
-      topics.forEach((t) => {
-        next[`${sectionName}-${t.name}`] = true;
-      });
-      return next;
-    });
-  };
+  // Single button to expand all or collapse all topics in a track
+  const toggleAllInSection = (sectionName, topics) => {
+    const allExpanded = topics.every((t) =>
+      Boolean(openTopics[`${sectionName}-${t.name}`])
+    );
 
-  const collapseAll = (sectionName, topics) => {
     setOpenTopics((prev) => {
       const next = { ...prev };
       topics.forEach((t) => {
-        delete next[`${sectionName}-${t.name}`];
+        const key = `${sectionName}-${t.name}`;
+        if (allExpanded) {
+          delete next[key];
+        } else {
+          next[key] = true;
+        }
       });
       return next;
     });
@@ -63,106 +63,39 @@ export default function CourseCurriculum({ onBack }) {
   const allTopics = sections.flatMap((s) => s.topics || []);
   const totalSubTopics = allTopics.reduce(
     (acc, t) => acc + (t.subTopics?.length || 0),
-    0,
+    0
   );
-  const completedCount = Object.values(completedSubs).filter(Boolean).length;
-  const progressPercent =
-    totalSubTopics > 0
-      ? Math.round((completedCount / totalSubTopics) * 100)
-      : 0;
 
   return (
-    <section
-      style={{ maxWidth: "1440px", margin: "0 auto", padding: "8px 12px 56px" }}
-    >
+    <section className="mx-auto max-w-[1440px] px-3 pt-2 pb-14">
       {/* Hero Header Card */}
-      <div
-        style={{
-          background:
-            "linear-gradient(135deg, #312e81 0%, #5b46f6 55%, #7c3aed 100%)",
-          borderRadius: "22px",
-          padding: "28px 32px",
-          color: "#ffffff",
-          marginBottom: "32px",
-          boxShadow: "0 20px 35px -15px rgba(79, 70, 229, 0.45)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "20px",
-          }}
-        >
+      <div className="mb-8 rounded-[22px] bg-gradient-to-br from-indigo-950 via-[#5b46f6] to-violet-600 px-8 py-7 text-white shadow-[0_20px_35px_-15px_rgba(79,70,229,0.45)]">
+        <div className="flex flex-wrap items-center justify-between gap-5">
           <div>
-            <span
-              style={{
-                display: "inline-block",
-                fontSize: "0.72rem",
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                background: "rgba(255, 255, 255, 0.16)",
-                padding: "4px 12px",
-                borderRadius: "999px",
-                marginBottom: "10px",
-              }}
-            >
+            <span className="mb-2.5 inline-block rounded-full bg-white/15 px-3 py-1 text-[0.72rem] font-bold tracking-[0.08em] uppercase">
               Learning Roadmap
             </span>
-            <h1
-              style={{
-                fontSize: "1.85rem",
-                fontWeight: 800,
-                margin: "0 0 6px",
-                letterSpacing: "-0.02em",
-              }}
-            >
+            <h1 className="mb-1.5 text-[1.85rem] font-extrabold tracking-tight">
               Course Curriculum
             </h1>
-            <p
-              style={{
-                margin: 0,
-                fontSize: "0.92rem",
-                color: "rgba(255, 255, 255, 0.85)",
-              }}
-            >
-              {allTopics.length} Modules • {totalSubTopics} Lessons & Hands-on
-              Labs
+            <p className="m-0 text-[0.92rem] text-white/85">
+              {allTopics.length} Modules • {totalSubTopics} Lessons &amp;
+              Hands-on Labs
             </p>
           </div>
         </div>
       </div>
 
-      {/* 4.5 Error UI */}
+      {/* Error UI */}
       {isError ? (
         <div
           role="alert"
-          style={{
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            borderRadius: "18px",
-            padding: "36px",
-            textAlign: "center",
-            maxWidth: "460px",
-            margin: "0 auto",
-          }}
+          className="mx-auto max-w-[460px] rounded-[18px] border border-red-200 bg-red-50 p-9 text-center"
         >
-          <p
-            style={{
-              fontSize: "1.05rem",
-              fontWeight: 700,
-              color: "#7f1d1d",
-              margin: "0 0 6px",
-            }}
-          >
+          <p className="mb-1.5 text-[1.05rem] font-bold text-red-950">
             Unable to load course curriculum
           </p>
-          <p
-            style={{ fontSize: "0.9rem", color: "#b91c1c", margin: "0 0 22px" }}
-          >
+          <p className="mb-5 text-[0.9rem] text-red-700">
             Something went wrong while fetching the curriculum modules. Please
             check your connection and try again.
           </p>
@@ -170,144 +103,55 @@ export default function CourseCurriculum({ onBack }) {
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            style={{
-              padding: "10px 22px",
-              borderRadius: "10px",
-              background: "#5b46f6",
-              color: "#ffffff",
-              fontWeight: 600,
-              fontSize: "0.9rem",
-              border: "none",
-              cursor: isFetching ? "not-allowed" : "pointer",
-              opacity: isFetching ? 0.5 : 1,
-            }}
+            className="cursor-pointer rounded-[10px] bg-[#5b46f6] px-[22px] py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isFetching ? "Retrying..." : "Try Again"}
           </button>
         </div>
       ) : sections.length === 0 ? (
-        /* 4.6 Empty State (empty curriculum array) */
-        <div
-          style={{
-            background: "#f8fafc",
-            border: "1px dashed #cbd5e1",
-            borderRadius: "18px",
-            padding: "44px",
-            textAlign: "center",
-            maxWidth: "460px",
-            margin: "0 auto",
-          }}
-        >
-          <p
-            style={{
-              fontSize: "1rem",
-              fontWeight: 600,
-              color: "#334155",
-              margin: 0,
-            }}
-          >
+        /* Empty State (empty curriculum array) */
+        <div className="mx-auto max-w-[460px] rounded-[18px] border border-dashed border-slate-300 bg-slate-50 p-11 text-center">
+          <p className="m-0 text-base font-semibold text-slate-700">
             Course curriculum is not available yet.
           </p>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "36px" }}>
+        <div className="flex flex-col gap-9">
           {sections.map((section) => {
             const topics = section.topics || [];
+            const allExpanded =
+              topics.length > 0 &&
+              topics.every((t) =>
+                Boolean(openTopics[`${section.name}-${t.name}`])
+              );
 
             return (
               <div key={`${section.order}-${section.name}`}>
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "12px",
-                    marginBottom: "20px",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "10px",
-                    }}
-                  >
-                    <h2
-                      style={{
-                        fontSize: "1.25rem",
-                        fontWeight: 800,
-                        color: "#0f172a",
-                        margin: 0,
-                      }}
-                    >
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="m-0 text-xl font-extrabold text-slate-900">
                       {section.name} Track
                     </h2>
-                    <span
-                      style={{
-                        fontSize: "0.78rem",
-                        fontWeight: 700,
-                        color: "#5b46f6",
-                        background: "#eef2ff",
-                        padding: "4px 10px",
-                        borderRadius: "999px",
-                      }}
-                    >
+                    <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[0.78rem] font-bold text-[#5b46f6]">
                       {topics.length} {topics.length === 1 ? "Day" : "Days"}
                     </span>
                   </div>
 
                   {topics.length > 0 && (
-                    <div style={{ display: "flex", gap: "8px" }}>
-                      <button
-                        type="button"
-                        onClick={() => expandAll(section.name, topics)}
-                        style={{
-                          background: "#f8fafc",
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "8px",
-                          padding: "6px 12px",
-                          fontSize: "0.8rem",
-                          fontWeight: 600,
-                          color: "#334155",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Expand All
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => collapseAll(section.name, topics)}
-                        style={{
-                          background: "#f8fafc",
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "8px",
-                          padding: "6px 12px",
-                          fontSize: "0.8rem",
-                          fontWeight: 600,
-                          color: "#334155",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Collapse All
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleAllInSection(section.name, topics)}
+                      aria-expanded={allExpanded}
+                      className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[0.8rem] font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-[#5b46f6]"
+                    >
+                      {allExpanded ? "Collapse All" : "Expand All"}
+                    </button>
                   )}
                 </div>
 
-                {/* 4.6 Empty State (section without any topics) */}
+                {/* Empty State (section without any topics) */}
                 {topics.length === 0 ? (
-                  <div
-                    style={{
-                      background: "#f8fafc",
-                      border: "1px dashed #cbd5e1",
-                      borderRadius: "16px",
-                      padding: "28px",
-                      textAlign: "center",
-                      fontSize: "0.9rem",
-                      color: "#64748b",
-                    }}
-                  >
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-7 text-center text-[0.9rem] text-slate-500">
                     No topics have been added to {section.name} yet.
                   </div>
                 ) : (
