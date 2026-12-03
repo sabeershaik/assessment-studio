@@ -214,24 +214,36 @@ export default function App() {
         <Header mobileNav={mobileNav} setMobileNav={setMobileNav} />
 
         <div className="content">
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+          <div className="mb-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              className={view === 'builder' ? 'primary' : ''}
+              className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold transition ${
+                view === 'builder'
+                  ? 'bg-[#5b46f6] text-white shadow-md shadow-indigo-500/25'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-slate-50'
+              }`}
               onClick={() => setView('builder')}
             >
               Assessment Builder
             </button>
             <button
               type="button"
-              className={view === 'question-bank' ? 'primary' : ''}
+              className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold transition ${
+                view === 'question-bank'
+                  ? 'bg-[#5b46f6] text-white shadow-md shadow-indigo-500/25'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-slate-50'
+              }`}
               onClick={() => setView('question-bank')}
             >
               Question Bank ({questions.length})
             </button>
             <button
               type="button"
-              className={view === 'curriculum' ? 'primary' : ''}
+              className={`cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold transition ${
+                view === 'curriculum'
+                  ? 'bg-[#5b46f6] text-white shadow-md shadow-indigo-500/25'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-slate-50'
+              }`}
               onClick={() => setView('curriculum')}
             >
               Course Curriculum
@@ -304,7 +316,7 @@ export default function App() {
         </div>
       </main>
 
-     {toast && (
+      {toast && (
         <div className="toast">
           <Icon name="check" />
           {toast}

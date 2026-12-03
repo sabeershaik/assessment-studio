@@ -69,21 +69,17 @@ export default function CourseCurriculum() {
   return (
     <section className="mx-auto max-w-[1440px] px-3 pt-2 pb-14">
       {/* Hero Header Card */}
-      <div className="mb-8 rounded-[22px] bg-gradient-to-br from-indigo-950 via-[#5b46f6] to-violet-600 px-8 py-7 text-white shadow-[0_20px_35px_-15px_rgba(79,70,229,0.45)]">
-        <div className="flex flex-wrap items-center justify-between gap-5">
-          <div>
-            <span className="mb-2.5 inline-block rounded-full bg-white/15 px-3 py-1 text-[0.72rem] font-bold tracking-[0.08em] uppercase">
-              Learning Roadmap
-            </span>
-            <h1 className="mb-1.5 text-[1.85rem] font-extrabold tracking-tight">
-              Course Curriculum
-            </h1>
-            <p className="m-0 text-[0.92rem] text-white/85">
-              {allTopics.length} Modules • {totalSubTopics} Lessons &amp;
-              Hands-on Labs
-            </p>
-          </div>
-        </div>
+      <div className="mx-auto mb-8 w-fit rounded-[22px] bg-gradient-to-br from-indigo-950 via-[#5b46f6] to-violet-600 px-10 py-7 text-center text-white shadow-[0_20px_35px_-15px_rgba(79,70,229,0.45)]">
+        <span className="mb-2.5 inline-block rounded-full bg-white/15 px-3 py-1 text-[0.72rem] font-bold tracking-[0.08em] uppercase">
+          Learning Roadmap
+        </span>
+        <h1 className="mb-1.5 text-[1.85rem] font-extrabold tracking-tight">
+          Course Curriculum
+        </h1>
+        <p className="m-0 text-[0.92rem] text-white/85">
+          {allTopics.length} Modules • {totalSubTopics} Lessons &amp; Hands-on
+          Labs
+        </p>
       </div>
 
       {/* Error UI */}
